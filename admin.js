@@ -45,7 +45,7 @@ async function gh(path, { method = "GET", body } = {}) {
   });
   if (!r.ok) {
     let msg = `${r.status}`;
-    try { msg = (await r.json()).message || msg; } catch { /* ignore */ }
+    try { msg = friendly((await r.json()).message || msg); } catch { /* ignore */ }
     const err = new Error(msg);
     err.status = r.status;
     throw err;
@@ -53,6 +53,8 @@ async function gh(path, { method = "GET", body } = {}) {
   return r.status === 204 ? null : r.json();
 }
 const repoPath = (p) => `/repos/${OWNER}/${REPO}${p}`;
+const NO_WRITE = "Ta clé ne peut pas écrire dans le dépôt : recrée-la avec la permission « Contents : Read and write » (voir les étapes).";
+const friendly = (msg) => (/not accessible by (personal access|integration)/i.test(String(msg)) ? NO_WRITE : msg);
 
 // Envoi d'un fichier (blob git) avec barre de progression
 function readBase64(blob) {
@@ -74,7 +76,7 @@ async function uploadBlob(blob, onProgress) {
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) res(JSON.parse(xhr.responseText).sha);
-      else { let m = xhr.status; try { m = JSON.parse(xhr.responseText).message; } catch { /* ignore */ } rej(new Error(m)); }
+      else { let m = xhr.status; try { m = friendly(JSON.parse(xhr.responseText).message); } catch { /* ignore */ } const e = new Error(m); e.status = xhr.status; rej(e); }
     };
     xhr.onerror = () => rej(new Error("Connexion interrompue"));
     xhr.send(JSON.stringify({ content, encoding: "base64" }));
@@ -493,9 +495,10 @@ async function changeShowCover(show) {
 }
 
 /* ---------- Connexion ---------- */
+// Vérifie la lecture ET l'écriture : un petit blob de test, jamais relié au dépôt (sans effet visible).
 async function checkToken() {
   const repo = await gh(repoPath(""));
-  if (repo.permissions && !repo.permissions.push) throw new Error("Cette clé ne permet pas d'écrire dans le dépôt");
+  await textBlob("test d'accès en écriture\n");
   return repo;
 }
 async function showApp() {
@@ -523,7 +526,11 @@ $("#login-form").addEventListener("submit", async (e) => {
     showApp();
   } catch (err) {
     token = "";
-    toast(err.status === 401 ? "Clé invalide ou expirée" : err.status === 404 ? "Cette clé n'a pas accès au dépôt" : `Erreur : ${err.message}`, 5000);
+    const msg = err.status === 401 ? "Clé invalide ou expirée."
+      : err.status === 404 ? `Cette clé n'a pas accès au dépôt ${REPO} : choisis-le dans « Only select repositories ».`
+      : err.message;
+    $("#login-error").textContent = msg;
+    $("#login-error").classList.remove("hidden");
   }
 });
 $("#logout").addEventListener("click", () => { localStorage.removeItem("admin_token"); token = ""; showLogin("Déconnecté"); });
@@ -546,5 +553,8 @@ window.addEventListener("beforeunload", (e) => { if (publishing) { e.preventDefa
 (async () => {
   if (!token) return showLogin();
   try { await checkToken(); showApp(); }
-  catch (err) { if (err.status === 401) { localStorage.removeItem("admin_token"); token = ""; showLogin("Ta clé a expiré, reconnecte-toi"); } else { showApp(); } }
+  catch (err) {
+    if (err.status === 401 || err.status === 403 || err.status === 404) { localStorage.removeItem("admin_token"); token = ""; showLogin(err.status === 401 ? "Ta clé a expiré, reconnecte-toi" : err.message); }
+    else showApp();
+  }
 })();

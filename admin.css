@@ -62,3 +62,4 @@
 .ex button { color: var(--accent); font-size: 14px; flex: none; }
 .ex-edit { padding: 0 0 12px; }
 .ex-edit .item { margin-top: 4px; }
+.login-error { color: #ff453a; font-size: 14px; margin: 0; }
