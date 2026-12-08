@@ -2,7 +2,7 @@
 // Les fichiers audio ne passent pas par ici (lecture en streaming directe).
 const CACHE = "podcasts-__BUILD__";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest",
-  "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
+  "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "vendor/peerjs.min.js"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

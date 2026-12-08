@@ -9,7 +9,8 @@ Une appli web installable (PWA) pour écouter tes podcasts téléchargés sur n'
 - **Reprise** : la position de chaque épisode est mémorisée ; l'appli rouvre sur le dernier épisode écouté.
 - **Écran verrouillé, écouteurs, voiture** : titre, pochette et boutons via la Media Session.
 - **Enchaînement** : à la fin d'un épisode, le suivant non écouté démarre.
-- **Sur l'appareil** : importer des fichiers audio directement dans le navigateur (disponibles hors connexion, sur cet appareil seulement).
+- **Playlists** : des favoris (le cœur dans le lecteur) et des playlists perso, enregistrées sur chaque appareil.
+- **Salons d'écoute** : l'hôte crée un salon et donne un code de 5 lettres ; les invités entendent le même épisode au même moment et peuvent proposer un épisode, que l'hôte lance ou refuse. Connexion directe entre appareils (WebRTC, via le serveur de mise en relation gratuit de PeerJS).
 - **Installable** : « Sur l'écran d'accueil » sur iPhone, « Installer l'appli » sur Android et ordinateur.
 
 ## Ajouter des épisodes
