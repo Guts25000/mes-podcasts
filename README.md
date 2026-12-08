@@ -1,0 +1,44 @@
+# Mes Podcasts
+
+Une appli web installable (PWA) pour écouter tes podcasts téléchargés sur n'importe quel appareil, avec un lecteur façon Apple Music.
+
+## Ce que fait l'appli
+
+- **Bibliothèque** : un podcast par dossier, avec sa pochette (ou une pochette générée automatiquement).
+- **Lecteur plein écran** : -15 s / +30 s, épisode précédent/suivant, vitesse (0,75× à 2×), minuteur de sommeil, barre de progression.
+- **Reprise** : la position de chaque épisode est mémorisée ; l'appli rouvre sur le dernier épisode écouté.
+- **Écran verrouillé, écouteurs, voiture** : titre, pochette et boutons via la Media Session.
+- **Enchaînement** : à la fin d'un épisode, le suivant non écouté démarre.
+- **Sur l'appareil** : importer des fichiers audio directement dans le navigateur (disponibles hors connexion, sur cet appareil seulement).
+- **Installable** : « Sur l'écran d'accueil » sur iPhone, « Installer l'appli » sur Android et ordinateur.
+
+## Ajouter des épisodes
+
+Range tes fichiers dans `audio/`, un sous-dossier par podcast :
+
+```
+audio/
+  Mon podcast/
+    cover.jpg                 ← facultatif
+    01 - Premier épisode.mp3
+    02 - Deuxième épisode.mp3
+```
+
+À chaque envoi sur GitHub, `library.json` est régénéré et le site republié automatiquement (environ 1 minute). Le titre vient du tag ID3 du MP3 s'il existe, sinon du nom de fichier. Les épisodes sont triés par nom de fichier : numérote-les (`01`, `02`…) pour garder l'ordre.
+
+**Limites de GitHub** : 25 Mo par fichier via le site github.com, 100 Mo par fichier avec GitHub Desktop, et environ 1 Go au total conseillé. Au-delà, il faudra passer à un autre stockage (Cloudflare R2, par exemple).
+
+## Mise en ligne sur GitHub Pages
+
+1. Crée un dépôt sur GitHub et envoie-y le contenu de ce dossier (le plus simple : l'appli **GitHub Desktop**).
+2. Dans le dépôt : **Settings → Pages → Build and deployment → Source : GitHub Actions**.
+3. Le site est publié à l'adresse `https://<ton-pseudo>.github.io/<nom-du-dépôt>/`.
+
+⚠️ Avec un compte GitHub gratuit, le dépôt doit être **public** pour utiliser Pages : toute personne qui a le lien peut écouter les fichiers.
+
+## Tester en local
+
+```
+node scripts/build-library.mjs .
+npx serve .        # ou tout autre petit serveur web qui gère les requêtes « Range »
+```

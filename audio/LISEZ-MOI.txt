@@ -1,0 +1,7 @@
+Dépose tes épisodes ici, un sous-dossier par podcast :
+
+  audio/Mon podcast/01 - Premier épisode.mp3
+  audio/Mon podcast/02 - Deuxième épisode.mp3
+  audio/Mon podcast/cover.jpg   (facultatif : la pochette)
+
+La bibliothèque (library.json) est régénérée automatiquement à chaque envoi.
