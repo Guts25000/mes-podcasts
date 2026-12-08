@@ -1090,7 +1090,15 @@ async function init() {
   if (last && index.has(last)) load(last, { autoplay: false });
   render();
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    // Quand une nouvelle version du site est publiée, on recharge une fois pour l'afficher.
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || reloaded || room.role || !audio.paused) return;
+      reloaded = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register("sw.js").then((reg) => reg.update()).catch(() => {});
   }
 }
 init();
