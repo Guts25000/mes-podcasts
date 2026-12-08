@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Gestion · Mes Podcasts</title>
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin">
+  <main class="view admin-view">
+    <a class="back" href="./">‹ Retour à l'appli</a>
+    <h1 class="large-title">Gestion</h1>
+
+    <!-- Connexion -->
+    <section id="login" class="panel hidden">
+      <div class="panel-title">Connexion</div>
+      <p class="muted">Cette page écrit directement dans ton dépôt GitHub. Elle a besoin d'une <b>clé d'accès</b> GitHub que toi seul possèdes : sans elle, personne ne peut rien modifier.</p>
+      <ol class="steps">
+        <li>Ouvre <a id="token-link" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">la création de clé sur GitHub</a>.</li>
+        <li>Nom : <b>Mes Podcasts</b>. Expiration : comme tu veux (1 an par exemple).</li>
+        <li>Repository access : <b>Only select repositories</b> → <b id="repo-name">mes-podcasts</b>.</li>
+        <li>Permissions → Repository permissions → <b>Contents : Read and write</b>.</li>
+        <li>Clique <b>Generate token</b>, copie la clé et colle-la ici.</li>
+      </ol>
+      <form id="login-form" class="login-form">
+        <input id="token" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
+        <button class="btn primary" type="submit">Se connecter</button>
+      </form>
+      <p class="muted small">La clé reste enregistrée uniquement dans ce navigateur.</p>
+    </section>
+
+    <!-- Espace de gestion -->
+    <section id="app" class="hidden">
+      <div class="who"><span id="who"></span> <button id="logout" class="link-btn">Se déconnecter</button></div>
+
+      <h2 class="section-title">Ajouter des épisodes</h2>
+      <label id="drop" class="drop">
+        <input id="files" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" multiple hidden>
+        <div class="drop-ic">♫</div>
+        <div><b>Glisse tes fichiers audio ici</b><br><span class="muted">ou clique pour les choisir</span></div>
+      </label>
+
+      <div id="pending"></div>
+      <div id="publish-bar" class="publish-bar hidden">
+        <div id="publish-status" class="muted"></div>
+        <button id="publish" class="btn primary">Publier</button>
+      </div>
+
+      <h2 class="section-title">Épisodes en ligne</h2>
+      <div id="existing" class="muted">Chargement…</div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <datalist id="tag-list"></datalist>
+  <datalist id="show-list"></datalist>
+  <script src="admin.js" type="module"></script>
+</body>
+</html>

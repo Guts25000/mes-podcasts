@@ -91,6 +91,7 @@ function generatedArt(title) {
   return url;
 }
 const artOf = (show) => show.cover || generatedArt(show.title);
+const epArt = (ep, show) => ep.cover || artOf(show);
 
 /* ================= Bibliothèque ================= */
 let shows = [];          // podcasts publiés (library.json, généré depuis audio/)
@@ -176,6 +177,9 @@ let speed = LS.get("speed", 1);
 let current = null; // { ep, show, queue: [ids] }
 let pendingSeek = null;
 let lastSave = 0;
+// Position à retrouver à la reprise : certains téléphones repartent de 0 après une pause.
+let expectPos = null; // { id, t }
+const expect = (t) => { expectPos = current ? { id: current.ep.id, t } : null; };
 
 // queue : liste d'ids qui sert pour « suivant / précédent » (le podcast ou la playlist).
 function load(id, { autoplay = true, fromStart = false, queue = null, at = null, remote = false } = {}) {
@@ -185,12 +189,13 @@ function load(id, { autoplay = true, fromStart = false, queue = null, at = null,
   const q = queue || (current?.ep.id === id ? current.queue : hit.show.episodes.map((e) => e.id));
   if (current?.ep.id === id) {
     current.queue = q;
-    if (fromStart) audio.currentTime = 0;
-    if (at != null) audio.currentTime = at;
+    if (fromStart) { audio.currentTime = 0; expect(0); }
+    if (at != null) { audio.currentTime = at; expect(at); }
     if (autoplay) audio.play().catch(onPlayBlocked);
     return;
   }
   persistPosition(true);
+  expectPos = null;
   current = { ...hit, queue: q };
   LS.set("last", id);
   const p = prog(id);
@@ -247,7 +252,9 @@ function togglePlay() {
 }
 function skip(sec) {
   if (!current || guestBlocked()) return;
-  audio.currentTime = Math.max(0, Math.min((audio.duration || Infinity) - 0.5, audio.currentTime + sec));
+  const t = Math.max(0, Math.min((audio.duration || Infinity) - 0.5, audio.currentTime + sec));
+  audio.currentTime = t;
+  expect(t);
 }
 function cycleSpeed() {
   if (guestBlocked()) return;
@@ -285,7 +292,7 @@ function sleepMenu() {
 /* Media Session : écran verrouillé, écouteurs, voiture */
 function updateNowPlaying() {
   if (!current) return;
-  const art = artOf(current.show);
+  const art = epArt(current.ep, current.show);
   $("#mini-title").textContent = $("#p-title").textContent = current.ep.title;
   $("#mini-show").textContent = $("#p-show").textContent = current.show.title;
   $("#mini-art").src = $("#p-art").src = art;
@@ -389,7 +396,15 @@ audio.addEventListener("loadedmetadata", () => {
 });
 audio.addEventListener("timeupdate", () => { updateTime(); persistPosition(); updatePosition(false); });
 audio.addEventListener("play", () => { updateControls(); updatePosition(); room.onLocalChange(); });
-audio.addEventListener("pause", () => { updateControls(); persistPosition(true); refreshLists(); room.onLocalChange(); });
+audio.addEventListener("playing", () => {
+  // Si le navigateur est reparti du début au lieu de reprendre, on remet la bonne position.
+  if (expectPos && current && expectPos.id === current.ep.id && audio.currentTime < expectPos.t - 2) {
+    audio.currentTime = expectPos.t;
+  }
+  expectPos = null;
+  if (room.role === "guest") setTimeout(() => room.checkDrift(), 1200);
+});
+audio.addEventListener("pause", () => { if (current && audio.currentTime > 0) expect(audio.currentTime); updateControls(); persistPosition(true); refreshLists(); room.onLocalChange(); });
 audio.addEventListener("ratechange", () => { updatePosition(); room.onLocalChange(); });
 audio.addEventListener("seeked", () => { updatePosition(); persistPosition(true); room.onLocalChange(); });
 audio.addEventListener("ended", () => {
@@ -432,7 +447,7 @@ seekEl.addEventListener("input", () => {
 });
 seekEl.addEventListener("change", () => {
   if (guestBlocked()) { updateTime(); return; }
-  if (isFinite(audio.duration)) audio.currentTime = (seekEl.value / 1000) * audio.duration;
+  if (isFinite(audio.duration)) { const t = (seekEl.value / 1000) * audio.duration; audio.currentTime = t; expect(t); }
   seeking = false;
 });
 
@@ -706,10 +721,17 @@ const room = {
       load(s.id, { autoplay: s.playing, at: target, remote: true });
       return;
     }
-    if (isFinite(audio.duration) && Math.abs(audio.currentTime - target) > 1.5) audio.currentTime = target;
-    if (s.playing && audio.paused && !this.mutedByUser) audio.play().catch(onPlayBlocked);
+    if (audio.readyState >= 1 && Math.abs(audio.currentTime - target) > 1.5) audio.currentTime = target;
+    if (s.playing && audio.paused && !this.mutedByUser) { expect(target); audio.play().catch(onPlayBlocked); }
     if (!s.playing && !audio.paused) audio.pause();
     if (s.playing) this.mutedByUser = this.mutedByUser && audio.paused;
+  },
+  // Recalage juste après le démarrage du son chez l'invité.
+  checkDrift() {
+    const s = this.lastState;
+    if (this.role !== "guest" || !s?.playing || s.id !== current?.ep.id || audio.paused) return;
+    const target = s.pos + Math.min(Math.max((Date.now() - s.sentAt) / 1000, 0), 6) * s.rate;
+    if (Math.abs(audio.currentTime - target) > 1.5) audio.currentTime = target;
   },
   resync() { this.mutedByUser = false; if (this.lastState) this.applyState({ ...this.lastState, sentAt: this.lastState.sentAt }); },
 
@@ -803,6 +825,7 @@ function currentRoute() {
   const h = location.hash.replace(/^#\/?/, "");
   if (h.startsWith("show/")) return { name: "show", id: decodeURIComponent(h.slice(5)), tab: "library" };
   if (h.startsWith("playlist/")) return { name: "playlist", id: decodeURIComponent(h.slice(9)), tab: "playlists" };
+  if (h.startsWith("tag/")) return { name: "tag", id: decodeURIComponent(h.slice(4)), tab: "library" };
   if (h.startsWith("room/")) return { name: "room", code: h.slice(5), tab: "room" };
   if (TABS.includes(h)) return { name: h, tab: h };
   return { name: tab, tab };
@@ -820,11 +843,12 @@ function remainingText(ep) {
 function episodeRow(ep, show, i, { thumb = false, ctx = "" } = {}) {
   const isCur = current?.ep.id === ep.id;
   const p = prog(ep.id);
-  const lead = thumb
-    ? `<img class="thumb" src="${esc(artOf(show))}" alt="" loading="lazy">`
+  const lead = thumb || ep.cover
+    ? `<img class="thumb" src="${esc(epArt(ep, show))}" alt="" loading="lazy">`
     : `<span class="num ${isCur ? "playing" : ""}">${isCur && !audio.paused ? "♫" : !p.done && !p.pos ? '<span class="dot"></span>' : i + 1}</span>`;
   const fav = isFav(ep.id) ? `<span class="fav-mark">${ICONS.heart}</span>` : "";
   const pending = room.pendingMine === ep.id ? " · proposé" : "";
+  const tags = ep.tags?.length ? `<div class="tags">${ep.tags.map((t) => `<a class="chip small" href="#/tag/${encodeURIComponent(t)}">${esc(t)}</a>`).join("")}</div>` : "";
   return `<li><div class="ep ${isCur ? "current" : ""}">
     ${lead}
     <button class="body" data-play="${esc(ep.id)}" ${ctx}>
@@ -832,7 +856,7 @@ function episodeRow(ep, show, i, { thumb = false, ctx = "" } = {}) {
       <div class="m">${fav}${thumb ? esc(show.title) + " · " : ""}${remainingText(ep)}${pending}</div>
     </button>
     <button class="more" data-menu="${esc(ep.id)}" ${ctx} aria-label="Options">${ICONS.more}</button>
-  </div></li>`;
+  </div>${tags}</li>`;
 }
 
 function showCard(s) {
@@ -876,7 +900,7 @@ function viewListen() {
       .map(({ ep, show }) => {
         const p = prog(ep.id);
         return `<button class="card" data-play="${esc(ep.id)}">
-          <img class="art" src="${esc(artOf(show))}" alt="" loading="lazy">
+          <img class="art" src="${esc(epArt(ep, show))}" alt="" loading="lazy">
           <div class="bar"><div style="width:${p.dur ? (p.pos / p.dur) * 100 : 0}%"></div></div>
           <div class="t">${esc(ep.title)}</div>
           <div class="s">${p.dur ? fmtLong(p.dur - p.pos) + " restantes" : esc(show.title)}</div>
@@ -891,10 +915,26 @@ function viewListen() {
   return html;
 }
 
+function allTags() {
+  const counts = new Map();
+  for (const { ep } of index.values()) for (const t of ep.tags || []) counts.set(t, (counts.get(t) || 0) + 1);
+  return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], "fr"));
+}
 function viewLibrary() {
   let html = `<h1 class="large-title">Bibliothèque</h1>${roomBanner()}`;
   if (!shows.length) return html + emptyLibrary();
+  const tags = allTags();
+  if (tags.length) html += `<div class="chips">${tags.map(([t, n]) => `<a class="chip" href="#/tag/${encodeURIComponent(t)}">${esc(t)} <span>${n}</span></a>`).join("")}</div>`;
   return html + `<div class="grid">${shows.map(showCard).join("")}</div>`;
+}
+function viewTag(tag) {
+  const eps = [...index.values()].filter(({ ep }) => ep.tags?.includes(tag));
+  const ids = eps.map(({ ep }) => ep.id);
+  const ctx = `data-tag="${esc(tag)}"`;
+  return `<a class="back" href="#/library">${icon("chevron")}Bibliothèque</a>
+    <h1 class="large-title"># ${esc(tag)}</h1>${roomBanner()}
+    <div class="row-btns">${ids.length && room.role !== "guest" ? `<button class="btn primary" data-play="${esc(ids[0])}" ${ctx}>${icon("play")}Tout écouter</button>` : ""}</div>
+    ${eps.length ? `<ul class="list">${eps.map(({ ep, show }, i) => episodeRow(ep, show, i, { thumb: true, ctx })).join("")}</ul>` : `<div class="empty"><p>Aucun épisode avec ce tag.</p></div>`}`;
 }
 
 function viewShow(id) {
@@ -925,7 +965,7 @@ function viewPlaylists() {
     const first = items[0] && index.get(items[0]);
     const art = pl.id === FAV
       ? `<div class="art pl-art fav">${ICONS.heart}</div>`
-      : first ? `<img class="art" src="${esc(artOf(first.show))}" alt="" loading="lazy">` : `<div class="art pl-art">${ICONS.playlist}</div>`;
+      : first ? `<img class="art" src="${esc(epArt(first.ep, first.show))}" alt="" loading="lazy">` : `<div class="art pl-art">${ICONS.playlist}</div>`;
     return `<a class="card" href="#/playlist/${encodeURIComponent(pl.id)}">${art}
       <div class="t">${esc(pl.name)}</div><div class="s">${items.length} épisode${items.length > 1 ? "s" : ""}</div></a>`;
   }).join("");
@@ -941,7 +981,7 @@ function viewPlaylist(id) {
   const items = plItems(pl);
   const ctx = `data-pl="${esc(pl.id)}"`;
   const guest = room.role === "guest";
-  const art = pl.id === FAV ? `<div class="art pl-art fav">${ICONS.heart}</div>` : items[0] ? `<img class="art" src="${esc(artOf(index.get(items[0]).show))}" alt="">` : `<div class="art pl-art">${ICONS.playlist}</div>`;
+  const art = pl.id === FAV ? `<div class="art pl-art fav">${ICONS.heart}</div>` : items[0] ? `<img class="art" src="${esc(epArt(index.get(items[0]).ep, index.get(items[0]).show))}" alt="">` : `<div class="art pl-art">${ICONS.playlist}</div>`;
   return `<a class="back" href="#/playlists">${icon("chevron")}Playlists</a>
     <div class="show-head">${art}
       <div><h1>${esc(pl.name)}</h1><p>${items.length} épisode${items.length > 1 ? "s" : ""}</p></div>
@@ -975,7 +1015,7 @@ function viewRoom(prefill = "") {
       <p class="storage-note">${name ? `Tu apparais sous le nom <b>${esc(name)}</b>. ` : ""}<a href="#" data-act="rename">${name ? "Changer" : "Choisir mon prénom"}</a></p>`;
   }
   const isHost = room.role === "host";
-  const now = current ? `<div class="room-now"><img src="${esc(artOf(current.show))}" alt=""><div><div class="t">${esc(current.ep.title)}</div><div class="s">${esc(current.show.title)} · ${audio.paused ? "En pause" : "En lecture"}</div></div></div>` : `<p class="muted">${isHost ? "Lance un épisode : tout le salon l'entendra." : "En attente que l'hôte lance un épisode…"}</p>`;
+  const now = current ? `<div class="room-now"><img src="${esc(epArt(current.ep, current.show))}" alt=""><div><div class="t">${esc(current.ep.title)}</div><div class="s">${esc(current.show.title)} · ${audio.paused ? "En pause" : "En lecture"}</div></div></div>` : `<p class="muted">${isHost ? "Lance un épisode : tout le salon l'entendra." : "En attente que l'hôte lance un épisode…"}</p>`;
   html += `<div class="panel center">
       <div class="muted">${isHost ? "Code à donner à tes amis" : "Tu es dans le salon"}</div>
       <div class="room-code">${esc(room.code)}</div>
@@ -1003,6 +1043,7 @@ function render() {
   const view = $("#view");
   const html =
     r.name === "show" ? viewShow(r.id)
+    : r.name === "tag" ? viewTag(r.id)
     : r.name === "playlist" ? viewPlaylist(r.id)
     : r.name === "library" ? viewLibrary()
     : r.name === "playlists" ? viewPlaylists()
@@ -1033,7 +1074,8 @@ $("#view").addEventListener("click", (e) => {
     if (room.role === "guest") return episodeMenu(id, play.dataset.pl || null);
     if (current?.ep.id === id && !audio.paused) return openPlayer();
     const pl = play.dataset.pl && findPlaylist(play.dataset.pl);
-    load(id, pl ? { queue: plItems(pl) } : {});
+    const tagQ = play.dataset.tag && [...index.values()].filter(({ ep }) => ep.tags?.includes(play.dataset.tag)).map(({ ep }) => ep.id);
+    load(id, pl ? { queue: plItems(pl) } : tagQ ? { queue: tagQ } : {});
     return;
   }
   if (!act) return;

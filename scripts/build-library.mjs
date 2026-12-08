@@ -3,8 +3,10 @@
 // Structure attendue :
 //   audio/<Nom du podcast>/<épisode>.mp3   (aussi .m4a, .aac, .ogg, .opus, .wav, .flac)
 //   audio/<Nom du podcast>/cover.jpg       (optionnel : pochette du podcast)
-// Le titre vient du tag ID3 (TIT2) si présent, sinon du nom de fichier.
-import { readdir, stat, open, writeFile } from "node:fs/promises";
+//   audio/<Nom du podcast>/meta.json       (optionnel, écrit par la page admin) :
+//     { "episodes": { "<fichier.mp3>": { "title": "...", "tags": ["..."], "cover": "covers/x.jpg", "added": "ISO" } } }
+// Le titre vient de meta.json, sinon du tag ID3 (TIT2), sinon du nom de fichier.
+import { readdir, stat, open, writeFile, readFile } from "node:fs/promises";
 import { join, extname, basename } from "node:path";
 
 const ROOT = process.argv[2] || ".";
@@ -78,6 +80,9 @@ async function main() {
   for (const [name, dir] of groups) {
     const files = (await readdir(dir, { withFileTypes: true })).filter((f) => f.isFile());
     const rel = name ? `audio/${name}` : "audio";
+    let meta = {};
+    try { meta = JSON.parse(await readFile(join(dir, "meta.json"), "utf8")); } catch { /* pas de meta.json */ }
+    const epMeta = meta.episodes || {};
     const coverFile = files.find((f) => COVER_NAMES.includes(f.name.toLowerCase()));
     const audio = files
       .filter((f) => AUDIO_EXT.has(extname(f.name).toLowerCase()))
@@ -87,16 +92,23 @@ async function main() {
     for (const f of audio) {
       const full = join(dir, f.name);
       const st = await stat(full);
-      const title = (await readId3Title(full)) || cleanTitle(f.name);
-      episodes.push({
+      const m = epMeta[f.name] || {};
+      const title = m.title || (await readId3Title(full)) || cleanTitle(f.name);
+      const ep = {
         id: `${rel}/${f.name}`,
+        file: f.name,
         title,
         url: encodePath(`${rel}/${f.name}`),
         size: st.size,
-      });
+      };
+      if (Array.isArray(m.tags) && m.tags.length) ep.tags = m.tags.map(String);
+      if (m.cover) ep.cover = encodePath(`${rel}/${m.cover}`);
+      if (m.added) ep.added = m.added;
+      episodes.push(ep);
     }
     shows.push({
       id: rel,
+      folder: name,
       title: name || "Divers",
       cover: coverFile ? encodePath(`${rel}/${coverFile.name}`) : null,
       episodes,

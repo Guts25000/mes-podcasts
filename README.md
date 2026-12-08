@@ -13,7 +13,15 @@ Une appli web installable (PWA) pour écouter tes podcasts téléchargés sur n'
 - **Salons d'écoute** : l'hôte crée un salon et donne un code de 5 lettres ; les invités entendent le même épisode au même moment et peuvent proposer un épisode, que l'hôte lance ou refuse. Connexion directe entre appareils (WebRTC, via le serveur de mise en relation gratuit de PeerJS).
 - **Installable** : « Sur l'écran d'accueil » sur iPhone, « Installer l'appli » sur Android et ordinateur.
 
-## Ajouter des épisodes
+## Ajouter des épisodes (page de gestion)
+
+Le plus simple : ouvre **`/admin.html`** sur le site (par exemple `https://<pseudo>.github.io/mes-podcasts/admin.html`). Tu y glisses tes fichiers audio, choisis le podcast, ajoutes une image et des tags, puis cliques **Publier**. Tu peux aussi modifier ou supprimer un épisode déjà en ligne.
+
+La page demande une **clé GitHub** (fine-grained token, limitée au dépôt, permission *Contents : Read and write*) : sans cette clé, personne ne peut rien modifier. La clé reste dans ton navigateur. Limite : 100 Mo par fichier.
+
+Les titres, tags et images d'épisode sont enregistrés dans `audio/<podcast>/meta.json` et `audio/<podcast>/covers/`.
+
+## Ajouter des épisodes à la main
 
 Range tes fichiers dans `audio/`, un sous-dossier par podcast :
 

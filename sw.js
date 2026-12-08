@@ -20,7 +20,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return;
-  if (url.pathname.includes("/audio/") || req.headers.has("range")) return;
+  if (url.pathname.includes("/audio/") || url.pathname.includes("admin") || req.headers.has("range")) return;
   // library.json : réseau d'abord (nouveaux épisodes), cache en secours.
   if (url.pathname.endsWith("library.json")) {
     e.respondWith(

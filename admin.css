@@ -1,0 +1,64 @@
+.admin .view { padding-bottom: 120px; max-width: 760px; }
+.steps { margin: 0; padding-left: 20px; color: var(--text-2); line-height: 1.7; font-size: 14px; }
+.steps b { color: var(--text); }
+.steps a { color: var(--accent); text-decoration: underline; }
+.small { font-size: 12px; }
+.login-form { display: flex; gap: 8px; }
+.login-form input, .field input, .field select {
+  font: inherit; flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--sep); background: var(--bg); color: var(--text);
+}
+.who { display: flex; justify-content: space-between; align-items: center; color: var(--text-2); font-size: 14px; }
+.link-btn { color: var(--accent); font-size: 14px; }
+
+.drop {
+  display: flex; align-items: center; gap: 16px; padding: 28px; border: 2px dashed var(--surface-2); border-radius: 16px;
+  cursor: pointer; transition: background .15s, border-color .15s;
+}
+.drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.drop-ic { font-size: 34px; color: var(--accent); }
+
+.item { display: flex; gap: 14px; background: var(--surface); border-radius: 14px; padding: 14px; margin-top: 12px; position: relative; }
+.item.done { opacity: .55; }
+.item .cover {
+  width: 96px; height: 96px; border-radius: 10px; flex: none; background: var(--surface-2) center/cover no-repeat;
+  display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; color: var(--text-2);
+  cursor: pointer; border: 2px dashed transparent; padding: 6px;
+}
+.item .cover.has { color: transparent; }
+.item .cover.over { border-color: var(--accent); }
+.item .fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field > span { font-size: 12px; color: var(--text-2); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 560px) { .row2 { grid-template-columns: 1fr; } .item { flex-direction: column; } .item .cover { width: 100%; height: 160px; } }
+.file-name { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-name.warn { color: #ff9f0a; }
+.file-name.err { color: #ff453a; }
+.tag-box { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 10px; border: 1px solid var(--sep); background: var(--bg); }
+.tag-box input { border: 0; padding: 4px; flex: 1; min-width: 90px; background: transparent; font: inherit; color: var(--text); outline: none; }
+.tag-pill { display: inline-flex; align-items: center; gap: 4px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 13px; }
+.tag-pill button { width: 18px; height: 18px; border-radius: 50%; font-size: 14px; line-height: 1; color: var(--text-2); }
+.item .remove { position: absolute; top: 8px; right: 10px; color: var(--text-2); font-size: 20px; }
+.item .actions { display: flex; gap: 8px; justify-content: flex-end; }
+.btn.small { padding: 8px 14px; font-size: 14px; }
+.progress { height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+.progress > div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+
+.publish-bar {
+  position: sticky; bottom: 12px; margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-radius: 14px; padding: 12px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.25);
+}
+
+.show-group { margin-top: 18px; }
+.show-group h3 { font-size: 17px; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
+.show-group h3 img { width: 36px; height: 36px; border-radius: 6px; object-fit: cover; }
+.ex { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--sep); }
+.ex img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; flex: none; background: var(--surface); }
+.ex .body { flex: 1; min-width: 0; }
+.ex .t { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex .m { font-size: 12px; color: var(--text-2); margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; }
+.ex .m .chip.small { background: var(--surface); }
+.ex button { color: var(--accent); font-size: 14px; flex: none; }
+.ex-edit { padding: 0 0 12px; }
+.ex-edit .item { margin-top: 4px; }
