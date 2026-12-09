@@ -274,3 +274,5 @@ svg { display: block; width: 100%; height: 100%; fill: currentColor; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 0; padding: 0 0 10px 36px; border-bottom: 1px solid var(--sep); }
 .list li:has(.tags) .ep { border-bottom: 0; }
 .list li:has(.thumb) .tags { padding-left: 60px; }
+.credit { font-size: 13px; margin-top: 6px !important; }
+.credit a { color: var(--accent); }

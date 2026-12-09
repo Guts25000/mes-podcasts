@@ -1,0 +1,41 @@
+# Importe de la musique libre de droits (Internet Archive, licences CC / domaine public) dans audio/.
+# Se lance à la main (onglet Actions → « Importer la musique libre » → Run workflow),
+# ou quand le script d'import change.
+name: Importer la musique libre
+
+on:
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: "Taille totale de musique visée, en Mo"
+        default: "300"
+  push:
+    branches: [main]
+    paths: [scripts/import-music.mjs]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-music
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Télécharger la musique
+        run: node scripts/import-music.mjs . "${{ github.event.inputs.budget || '300' }}"
+      - name: Enregistrer dans le dépôt
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio CREDITS-MUSIQUE.md 2>/dev/null || git add audio
+          if git diff --cached --quiet; then echo "Rien de nouveau"; exit 0; fi
+          git commit -m "Ajoute de la musique libre de droits (Internet Archive)"
+          git pull --rebase origin main
+          git push origin HEAD:main

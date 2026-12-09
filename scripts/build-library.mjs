@@ -104,6 +104,11 @@ async function main() {
       if (Array.isArray(m.tags) && m.tags.length) ep.tags = m.tags.map(String);
       if (m.cover) ep.cover = encodePath(`${rel}/${m.cover}`);
       if (m.added) ep.added = m.added;
+      // Crédits (musique sous licence libre)
+      for (const k of ["artist", "license", "licenseUrl", "source"]) {
+        const v = m[k] || meta[k];
+        if (v) ep[k] = String(v);
+      }
       episodes.push(ep);
     }
     shows.push({

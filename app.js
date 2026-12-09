@@ -294,7 +294,7 @@ function updateNowPlaying() {
   if (!current) return;
   const art = epArt(current.ep, current.show);
   $("#mini-title").textContent = $("#p-title").textContent = current.ep.title;
-  $("#mini-show").textContent = $("#p-show").textContent = current.show.title;
+  $("#mini-show").textContent = $("#p-show").textContent = current.ep.artist || current.show.title;
   $("#mini-art").src = $("#p-art").src = art;
   $("#player-bg").style.backgroundImage = `url("${art}")`;
   $("#mini").classList.remove("hidden");
@@ -304,7 +304,7 @@ function updateNowPlaying() {
     const src = art.startsWith("data:") ? art : new URL(art, location.href).href;
     navigator.mediaSession.metadata = new MediaMetadata({
       title: current.ep.title,
-      artist: current.show.title,
+      artist: current.ep.artist || current.show.title,
       album: current.show.title,
       artwork: [{ src, sizes: "512x512" }],
     });
@@ -535,11 +535,20 @@ function episodeMenu(id, plId = null) {
     ? { label: "Retirer des favoris", run: () => toggleFav(id) }
     : { label: "Ajouter aux favoris", run: () => toggleFav(id) });
   acts.push({ label: "Ajouter à une playlist…", run: () => playlistPicker(id) });
+  if (hit.ep.license || hit.ep.source) acts.push({ label: "Crédits et licence", run: () => creditsSheet(hit.ep) });
   if (plId && plId !== FAV) acts.push({ label: "Retirer de cette playlist", danger: true, run: () => removeFromPlaylist(plId, id) });
   acts.push(p.done
     ? { label: "Marquer comme non écouté", run: () => { setProg(id, { done: false, pos: 0 }); render(); } }
     : { label: "Marquer comme écouté", run: () => { setProg(id, { done: true, pos: 0 }); render(); } });
   sheet(hit.ep.title, acts);
+}
+
+function creditsSheet(ep) {
+  const acts = [];
+  if (ep.source) acts.push({ label: "Voir la source (Internet Archive)", run: () => window.open(ep.source, "_blank", "noopener") });
+  if (ep.licenseUrl) acts.push({ label: `Licence : ${ep.license || "voir"}`, run: () => window.open(ep.licenseUrl, "_blank", "noopener") });
+  acts.cancel = "Fermer";
+  sheet(`« ${ep.title} »${ep.artist ? ` par ${ep.artist}` : ""}${ep.license ? ` · ${ep.license}` : ""}`, acts);
 }
 
 /* ================= Salons d'écoute =================
@@ -853,7 +862,7 @@ function episodeRow(ep, show, i, { thumb = false, ctx = "" } = {}) {
     ${lead}
     <button class="body" data-play="${esc(ep.id)}" ${ctx}>
       <div class="t">${esc(ep.title)}</div>
-      <div class="m">${fav}${thumb ? esc(show.title) + " · " : ""}${remainingText(ep)}${pending}</div>
+      <div class="m">${fav}${ep.artist ? esc(ep.artist) + " · " : thumb ? esc(show.title) + " · " : ""}${remainingText(ep)}${pending}</div>
     </button>
     <button class="more" data-menu="${esc(ep.id)}" ${ctx} aria-label="Options">${ICONS.more}</button>
   </div>${tags}</li>`;
@@ -949,7 +958,8 @@ function viewShow(id) {
       <img class="art" src="${esc(artOf(s))}" alt="">
       <div>
         <h1>${esc(s.title)}</h1>
-        <p>${s.episodes.length} épisode${s.episodes.length > 1 ? "s" : ""}${total ? ` · ${fmtLong(total)}` : ""}</p>
+        <p>${s.episodes.length} ${s.episodes[0]?.license ? "morceau" : "épisode"}${s.episodes.length > 1 ? (s.episodes[0]?.license ? "x" : "s") : ""}${total ? ` · ${fmtLong(total)}` : ""}</p>
+        ${s.episodes[0]?.license ? `<p class="credit">${esc(s.episodes[0].artist || "")} · <a href="${esc(s.episodes[0].licenseUrl || "#")}" target="_blank" rel="noopener">${esc(s.episodes[0].license)}</a> · <a href="${esc(s.episodes[0].source || "#")}" target="_blank" rel="noopener">source</a></p>` : ""}
       </div>
     </div>
     ${roomBanner()}

@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Republie après un import de musique (les envois faits par une action ne relancent pas « push »).
+  workflow_run:
+    workflows: ["Importer la musique libre"]
+    types: [completed]
 
 permissions:
   contents: read
