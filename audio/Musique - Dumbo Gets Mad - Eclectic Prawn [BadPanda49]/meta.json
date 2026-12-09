@@ -1,0 +1,28 @@
+{
+  "source": "https://archive.org/details/badpanda049",
+  "artist": "Dumbo Gets Mad",
+  "license": "CC BY-NC-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-nc-sa/3.0/",
+  "episodes": {
+    "02.DumboGetsMad-PlumyTale.mp3": {
+      "title": "02. Dumbo Gets Mad - Plumy Tale",
+      "tags": [
+        "Musique"
+      ],
+      "artist": "Dumbo Gets Mad",
+      "license": "CC BY-NC-SA 3.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by-nc-sa/3.0/",
+      "source": "https://archive.org/details/badpanda049"
+    },
+    "DumboGetsMad-EclecticPrawn.mp3": {
+      "title": "Dumbo Gets Mad - Eclectic Prawn",
+      "tags": [
+        "Musique"
+      ],
+      "artist": "Dumbo Gets Mad",
+      "license": "CC BY-NC-SA 3.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by-nc-sa/3.0/",
+      "source": "https://archive.org/details/badpanda049"
+    }
+  }
+}
