@@ -8,9 +8,9 @@ import { mkdir, writeFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 const ROOT = process.argv[2] || ".";
-const BUDGET = (Number(process.argv[3]) || 300) * 1e6; // taille totale visée
-const MAX_FILE = 20e6;        // un morceau max 20 Mo
-const MAX_TRACKS = 10;        // morceaux max par album
+const BUDGET = (Number(process.argv[3]) || 350) * 1e6; // taille totale visée
+const MAX_FILE = 12e6;        // un morceau max 12 Mo (évite les longs mixes)
+const MAX_TRACKS = 8;         // morceaux max par album, pour varier les artistes
 const MAX_ALBUMS = 40;
 const UA = { "User-Agent": "mes-podcasts-import/1.0" };
 
@@ -88,6 +88,9 @@ async function main() {
       const license = licenseLabel(licenseUrl);
       if (!license) { console.log(`- ${id} : licence non reconnue, ignoré`); continue; }
       const album = safe(first(m.title) || id);
+      // Musique uniquement : on écarte lectures, livres audio, émissions parlées
+      const NOT_MUSIC = /reading|audiobook|livre audio|podcast|interview|lecture|speech|spoken|poetry|radio show/i;
+      if (NOT_MUSIC.test(`${album} ${first(m.subject) || ""} ${first(m.description) || ""}`.slice(0, 2000))) { console.log(`- ${id} : pas de la musique, ignoré`); continue; }
       const artist = safe(first(m.creator) || first(d.creator) || "Artiste inconnu");
       const folder = safe(`Musique - ${album}`);
       if (existing.has(folder)) continue;
